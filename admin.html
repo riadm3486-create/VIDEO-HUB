@@ -43,7 +43,10 @@ a{color:#5ee0ae}
 <p>এখান থেকে ভিডিও আপলোড করতে পারবে।</p>
 
 <input id="title" placeholder="ভিডিওর নাম">
-<input id="description" placeholder="ভিডিওর বিবরণ">
+<input id="description" placeholder="ভিডিওর বিবরণ"><label>ভিডিওর Category</label>
+<select id="videoCategory" required>
+  <option value="">Category নির্বাচন করো</option>
+</select>
 <input id="file" type="file" accept="video/*">
 
 <button onclick="uploadVideo()">UPLOAD VIDEO</button>
