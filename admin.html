@@ -1,0 +1,184 @@
+
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Video Hub Admin</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#10131b;color:white;font-family:Arial,sans-serif}
+header{background:#191f2b;padding:22px;text-align:center}
+h1{color:#5ee0ae;margin:0}
+main{max-width:650px;margin:25px auto;padding:15px}
+.card{background:#1b2330;padding:22px;border-radius:14px;margin-bottom:20px}
+input,button{width:100%;padding:14px;margin:8px 0;border:0;border-radius:8px;font-size:15px}
+input{background:#293344;color:white}
+button{background:#19bd87;color:#071b14;font-weight:bold;cursor:pointer}
+.secondary{background:#374457;color:white}
+#dashboard{display:none}
+#status,#loginStatus{color:#5ee0ae}
+a{color:#5ee0ae}
+</style>
+</head>
+<body>
+
+<header>
+<h1>▶ VIDEO HUB</h1>
+<p>ADMIN PANEL</p>
+</header>
+
+<main>
+<div class="card" id="loginBox">
+<h2>Admin Login</h2>
+<input id="email" type="email" placeholder="Admin Email">
+<input id="password" type="password" placeholder="Password">
+<button onclick="login()">LOGIN</button>
+<p id="loginStatus"></p>
+</div>
+
+<div class="card" id="dashboard">
+<h2>Admin Dashboard</h2>
+<p>এখান থেকে ভিডিও আপলোড করতে পারবে।</p>
+
+<input id="title" placeholder="ভিডিওর নাম">
+<input id="description" placeholder="ভিডিওর বিবরণ">
+<input id="file" type="file" accept="video/*">
+
+<button onclick="uploadVideo()">UPLOAD VIDEO</button>
+<button class="secondary" onclick="logout()">LOGOUT</button>
+<p id="status"></p>
+</div>
+
+<p><a href="/">← মূল ওয়েবসাইটে ফিরে যাও</a></p>
+</main>
+
+<script>
+const SUPABASE_URL="https://ixmfarspcseunxzshkfw.supabase.co";
+const SUPABASE_KEY="sb_publishable_rcp68vFGnJnP0uptyA5sKA_LL6j704F";
+
+const db=window.supabase.createClient(
+SUPABASE_URL,SUPABASE_KEY
+);
+
+async function isAdmin(){
+ const {data:{user}}=await db.auth.getUser();
+ if(!user)return false;
+
+ const {data,error}=await db
+ .from("admin_users")
+ .select("user_id")
+ .eq("user_id",user.id)
+ .maybeSingle();
+
+ return !!data && !error;
+}
+
+async function showDashboard(){
+ const allowed=await isAdmin();
+
+ document.getElementById("loginBox").style.display=
+ allowed?"none":"block";
+
+ document.getElementById("dashboard").style.display=
+ allowed?"block":"none";
+
+ return allowed;
+}
+
+async function login(){
+ const email=document.getElementById("email").value.trim();
+ const password=document.getElementById("password").value;
+
+ const {error}=await db.auth.signInWithPassword({
+ email,password
+ });
+
+ if(error){
+ document.getElementById("loginStatus").textContent=
+ "Login Error: "+error.message;
+ return;
+ }
+
+ if(await showDashboard()){
+ document.getElementById("loginStatus").textContent="";
+ }else{
+ await db.auth.signOut();
+ document.getElementById("loginStatus").textContent=
+ "এই অ্যাকাউন্ট Admin নয়!";
+ }
+}
+
+async function logout(){
+ await db.auth.signOut();
+ await showDashboard();
+ document.getElementById("status").textContent="Logout হয়েছে।";
+}
+
+async function uploadVideo(){
+ const status=document.getElementById("status");
+
+ if(!(await isAdmin())){
+ status.textContent="Admin অনুমতি নেই!";
+ return;
+ }
+
+ const title=document.getElementById("title").value.trim();
+ const description=document.getElementById("description").value.trim();
+ const file=document.getElementById("file").files[0];
+
+ if(!title||!file){
+ status.textContent="ভিডিওর নাম ও ফাইল নির্বাচন করো।";
+ return;
+ }
+
+ if(!file.type.startsWith("video/")){
+ status.textContent="শুধু ভিডিও ফাইল নির্বাচন করো।";
+ return;
+ }
+
+ status.textContent="ভিডিও আপলোড হচ্ছে...";
+
+ const path=crypto.randomUUID()+"-"+file.name.replace(
+ /[^a-zA-Z0-9._-]/g,"_"
+ );
+
+ const {error:uploadError}=await db.storage
+ .from("videos")
+ .upload(path,file);
+
+ if(uploadError){
+ status.textContent="Upload Error: "+uploadError.message;
+ return;
+ }
+
+ const {error:dbError}=await db
+ .from("videos")
+ .insert({
+ title:title,
+ description:description,
+ file_path:path
+ });
+
+ if(dbError){
+ status.textContent="Database Error: "+dbError.message;
+ return;
+ }
+
+ status.textContent="ভিডিও সফলভাবে আপলোড হয়েছে!";
+
+ document.getElementById("title").value="";
+ document.getElementById("description").value="";
+ document.getElementById("file").value="";
+}
+
+db.auth.onAuthStateChange(()=>{
+ setTimeout(()=>showDashboard(),0);
+});
+
+showDashboard();
+</script>
+
+</body>
+</html>
