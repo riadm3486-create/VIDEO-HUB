@@ -178,13 +178,12 @@ async function uploadVideo(){
  return;
  }
 
- const {error:dbError}=await db
- .from("videos")
  .insert({
  title:title,
  description:description,
- file_path:path
- });
+ file_path:path,
+ category:document.getElementById("videoCategory").value
+});
 
  if(dbError){
  status.textContent="Database Error: "+dbError.message;
