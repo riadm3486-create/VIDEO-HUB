@@ -6,6 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Video Hub</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#090a0d;color:#fff;font-family:Arial,sans-serif;padding-bottom:85px}
@@ -21,7 +22,7 @@ header{height:72px;background:#101115;display:flex;align-items:center;justify-co
 .search-wrap input{width:100%;padding:13px;border-radius:12px;border:1px solid #333;background:#1b1d24;color:white;font-size:16px;outline:none}
 .categories{display:flex;gap:10px;overflow-x:auto;padding:18px 14px;scrollbar-width:none}
 .categories::-webkit-scrollbar{display:none}
-.cat{border:0;border-radius:30px;background:#1b1d25;color:white;padding:12px 18px;font-size:15px;white-space:nowrap}
+.cat{border:0;border-radius:30px;background:#1b1d25;color:white;padding:12px 18px;font-size:15px;white-space:nowrap;cursor:pointer}
 .cat.active{background:#ff1744}
 .section{padding:8px 14px 15px}
 .section-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:15px}
@@ -45,13 +46,15 @@ nav button.active{color:#ff1744}
 .player-box video{width:100%;max-height:70vh;background:#000}
 .close-player{float:right;background:#ff1744;color:white;border:0;border-radius:8px;padding:8px 13px;margin-bottom:10px}
 #playerTitle{clear:both;padding-top:8px;font-weight:bold}
+
 @media(min-width:700px){
- .video-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:24px 16px}
- .section{padding-left:25px;padding-right:25px}
- .categories{padding-left:25px}
+.video-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:24px 16px}
+.section{padding-left:25px;padding-right:25px}
+.categories{padding-left:25px}
 }
 </style>
 </head>
+
 <body>
 
 <header>
@@ -66,15 +69,8 @@ nav button.active{color:#ff1744}
   <input id="searchInput" type="search" placeholder="Search videos..." oninput="renderVideos()">
 </div>
 
-<div class="categories">
-  <button class="cat active" onclick="chooseCategory('All',this)">▦ All</button>
-  <button class="cat" onclick="chooseCategory('Nature',this)">🌿 Nature</button>
-  <button class="cat" onclick="chooseCategory('Flowers',this)">🌸 Flowers</button>
-  <button class="cat" onclick="chooseCategory('Travel',this)">✈️ Travel</button>
-  <button class="cat" onclick="chooseCategory('Anime',this)">🎬 Anime</button>
-  <button class="cat" onclick="chooseCategory('Movies',this)">🎞 Movies</button>
-  <button class="cat" onclick="chooseCategory('Music',this)">🎵 Music</button>
-  <button class="cat" onclick="chooseCategory('Gaming',this)">🎮 Gaming</button>
+<div class="categories" id="categories">
+  <button class="cat active" data-category="All" onclick="chooseCategory('All')">▦ All</button>
 </div>
 
 <section class="section" id="latestSection">
@@ -116,20 +112,112 @@ nav button.active{color:#ff1744}
 <script>
 const SUPABASE_URL = "https://ixmfarspcseunxzshkfw.supabase.co";
 const SUPABASE_KEY = "sb_publishable_rcp68vFGnJnP0uptyA5sKA_LL6j704F";
+
 const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 let allVideos = [];
 let activeCategory = "All";
 
+const categoryIcons = {
+  Nature:"🌿",
+  Flowers:"🌸",
+  Travel:"✈️",
+  Anime:"🎬",
+  Movies:"🎞",
+  Music:"🎵",
+  Gaming:"🎮"
+};
+
+// Category ডাটাবেজ থেকে লোড
+async function loadCategories(){
+
+  const container = document.getElementById("categories");
+
+  const {data,error} = await db
+    .from("categories")
+    .select("name")
+    .order("created_at",{ascending:true});
+
+  container.innerHTML = "";
+
+  // All বাটন
+  const allButton = document.createElement("button");
+  allButton.className = "cat";
+  allButton.dataset.category = "All";
+  allButton.textContent = "▦ All";
+  allButton.onclick = () => chooseCategory("All");
+  container.appendChild(allButton);
+
+  if(error){
+    console.error("Category error:",error);
+    activeCategory = "All";
+  }else{
+
+    const categories = data || [];
+
+    // নির্বাচিত Category ডিলিট হয়ে গেলে All দেখাবে
+    if(
+      activeCategory !== "All" &&
+      !categories.some(cat => cat.name === activeCategory)
+    ){
+      activeCategory = "All";
+    }
+
+    categories.forEach(cat => {
+
+      const button = document.createElement("button");
+
+      button.className = "cat";
+      button.dataset.category = cat.name;
+
+      const icon = categoryIcons[cat.name] || "📁";
+      button.textContent = icon + " " + cat.name;
+
+      button.onclick = () => chooseCategory(cat.name);
+
+      container.appendChild(button);
+    });
+  }
+
+  updateCategoryButtons();
+}
+
+// Category নির্বাচন
+function chooseCategory(category){
+
+  activeCategory = category;
+
+  updateCategoryButtons();
+
+  renderVideos();
+}
+
+// Active Category ডিজাইন
+function updateCategoryButtons(){
+
+  document.querySelectorAll(".categories .cat").forEach(button => {
+
+    button.classList.toggle(
+      "active",
+      button.dataset.category === activeCategory
+    );
+
+  });
+}
+
+// ভিডিও ডাটাবেজ থেকে লোড
 async function loadVideos(){
+
   const grid1 = document.getElementById("latestGrid");
   const grid2 = document.getElementById("popularGrid");
 
-  const {data,error} = await db.from("videos")
-    .select("id,title,description,file_path,created_at")
+  const {data,error} = await db
+    .from("videos")
+    .select("id,title,description,file_path,category,created_at")
     .order("created_at",{ascending:false});
 
   if(error){
+
     grid1.innerHTML = '<div class="empty">ভিডিও লোড করা যায়নি। পরে আবার চেষ্টা করো।</div>';
     grid2.innerHTML = "";
     console.error(error);
@@ -137,18 +225,29 @@ async function loadVideos(){
   }
 
   allVideos = [];
+
   for(const item of (data || [])){
+
     const {data:urlData,error:urlError} = await db.storage
-      .from("videos").createSignedUrl(item.file_path,3600);
+      .from("videos")
+      .createSignedUrl(item.file_path,3600);
 
     if(!urlError && urlData?.signedUrl){
-      allVideos.push({...item,videoUrl:urlData.signedUrl});
+
+      allVideos.push({
+        ...item,
+        videoUrl:urlData.signedUrl
+      });
+
     }
   }
+
   renderVideos();
 }
 
+// ভিডিও কার্ড তৈরি
 function makeCard(v){
+
   const card = document.createElement("div");
   card.className = "video-card";
 
@@ -173,25 +272,39 @@ function makeCard(v){
 
   const title = document.createElement("div");
   title.className = "video-title";
-  title.textContent = v.title;
+  title.textContent = v.title || "Untitled Video";
 
   const date = document.createElement("div");
   date.className = "video-date";
   date.textContent = new Date(v.created_at).toLocaleDateString();
 
   card.append(thumb,title,date);
+
   card.onclick = () => openPlayer(v);
+
   return card;
 }
 
+// ভিডিও ফিল্টার ও দেখানো
 function renderVideos(){
-  const query = (document.getElementById("searchInput").value || "").toLowerCase();
 
-  let filtered = allVideos.filter(v => {
-    const text = ((v.title || "") + " " + (v.description || "")).toLowerCase();
+  const searchInput = document.getElementById("searchInput");
+
+  const query = (searchInput.value || "").toLowerCase().trim();
+
+  const filtered = allVideos.filter(v => {
+
+    const text = (
+      (v.title || "") + " " +
+      (v.description || "")
+    ).toLowerCase();
+
     const matchesSearch = text.includes(query);
-    const matchesCategory = activeCategory === "All" ||
-      text.includes(activeCategory.toLowerCase());
+
+    const matchesCategory =
+      activeCategory === "All" ||
+      (v.category || "").toLowerCase() === activeCategory.toLowerCase();
+
     return matchesSearch && matchesCategory;
   });
 
@@ -202,58 +315,107 @@ function renderVideos(){
   popular.innerHTML = "";
 
   if(filtered.length === 0){
+
     latest.innerHTML = '<div class="empty">কোনো ভিডিও পাওয়া যায়নি।</div>';
+    popular.innerHTML = '<div class="empty">কোনো ভিডিও পাওয়া যায়নি।</div>';
+
     return;
   }
 
-  filtered.forEach(v => latest.appendChild(makeCard(v)));
-  filtered.slice(0,8).forEach(v => popular.appendChild(makeCard(v)));
+  filtered.forEach(v => {
+    latest.appendChild(makeCard(v));
+  });
+
+  filtered.slice(0,8).forEach(v => {
+    popular.appendChild(makeCard(v));
+  });
 }
 
-function chooseCategory(category,button){
-  activeCategory = category;
-  document.querySelectorAll(".cat").forEach(b=>b.classList.remove("active"));
-  button.classList.add("active");
-  renderVideos();
-}
-
+// Search
 function toggleSearch(){
+
   const box = document.getElementById("searchWrap");
-  box.style.display = box.style.display === "block" ? "none" : "block";
-  if(box.style.display === "block") document.getElementById("searchInput").focus();
+
+  box.style.display =
+    box.style.display === "block" ? "none" : "block";
+
+  if(box.style.display === "block"){
+    document.getElementById("searchInput").focus();
+  }
 }
 
+// ভিডিও প্লেয়ার চালু
 function openPlayer(v){
+
   const modal = document.getElementById("playerModal");
   const player = document.getElementById("mainPlayer");
+
   player.src = v.videoUrl;
+
   document.getElementById("playerTitle").textContent = v.title;
+
   modal.style.display = "flex";
+
   player.play().catch(()=>{});
 }
 
+// ভিডিও প্লেয়ার বন্ধ
 function closePlayer(event){
-  if(event && event.target !== document.getElementById("playerModal")) return;
+
+  if(
+    event &&
+    event.target !== document.getElementById("playerModal")
+  ){
+    return;
+  }
+
   const player = document.getElementById("mainPlayer");
+
   player.pause();
   player.removeAttribute("src");
   player.load();
+
   document.getElementById("playerModal").style.display = "none";
 }
 
+// Navigation
 function goSection(id,button){
-  document.querySelectorAll("nav button").forEach(b=>b.classList.remove("active"));
+
+  document.querySelectorAll("nav button").forEach(b => {
+    b.classList.remove("active");
+  });
+
   button.classList.add("active");
-  document.getElementById(id).scrollIntoView({behavior:"smooth"});
+
+  document.getElementById(id).scrollIntoView({
+    behavior:"smooth"
+  });
 }
 
 function goCategories(button){
-  document.querySelectorAll("nav button").forEach(b=>b.classList.remove("active"));
+
+  document.querySelectorAll("nav button").forEach(b => {
+    b.classList.remove("active");
+  });
+
   button.classList.add("active");
-  document.querySelector(".categories").scrollIntoView({behavior:"smooth"});
+
+  document.querySelector(".categories").scrollIntoView({
+    behavior:"smooth"
+  });
 }
 
-loadVideos();
+// ওয়েবসাইট চালু
+async function initialize(){
+
+  await loadCategories();
+
+  await loadVideos();
+
+}
+
+initialize();
 </script>
+
 </body>
 </html>
