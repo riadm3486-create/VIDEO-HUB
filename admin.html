@@ -188,14 +188,9 @@ async function uploadVideo(){
  });
 
  if(dbError){
-   status.textContent="Database Error: "+dbError.message;
-   return;
- }
-
- if(dbError){
  status.textContent="Database Error: "+dbError.message;
  return;
- }
+}
 
  status.textContent="ভিডিও সফলভাবে আপলোড হয়েছে!";
 
