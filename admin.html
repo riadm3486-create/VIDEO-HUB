@@ -6,22 +6,129 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Video Hub Admin</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#10131b;color:white;font-family:Arial,sans-serif}
-header{background:#191f2b;padding:22px;text-align:center}
-h1{color:#5ee0ae;margin:0}
-main{max-width:650px;margin:25px auto;padding:15px}
-.card{background:#1b2330;padding:22px;border-radius:14px;margin-bottom:20px}
-input,button{width:100%;padding:14px;margin:8px 0;border:0;border-radius:8px;font-size:15px}
-input{background:#293344;color:white}
-button{background:#19bd87;color:#071b14;font-weight:bold;cursor:pointer}
-.secondary{background:#374457;color:white}
-#dashboard{display:none}
-#status,#loginStatus{color:#5ee0ae}
-a{color:#5ee0ae}
+
+body{
+ margin:0;
+ background:#10131b;
+ color:white;
+ font-family:Arial,sans-serif;
+}
+
+header{
+ background:#191f2b;
+ padding:22px;
+ text-align:center;
+}
+
+h1{
+ color:#5ee0ae;
+ margin:0;
+}
+
+main{
+ max-width:650px;
+ margin:25px auto;
+ padding:15px;
+}
+
+.card{
+ background:#1b2330;
+ padding:22px;
+ border-radius:14px;
+ margin-bottom:20px;
+}
+
+input,button,select{
+ width:100%;
+ padding:14px;
+ margin:8px 0;
+ border:0;
+ border-radius:8px;
+ font-size:15px;
+}
+
+input,select{
+ background:#293344;
+ color:white;
+}
+
+button{
+ background:#19bd87;
+ color:#071b14;
+ font-weight:bold;
+ cursor:pointer;
+}
+
+.secondary{
+ background:#374457;
+ color:white;
+}
+
+#dashboard{
+ display:none;
+}
+
+#status,#loginStatus{
+ color:#5ee0ae;
+}
+
+a{
+ color:#5ee0ae;
+}
+
+#categoryManager{
+ background:#171923;
+ padding:18px;
+ border-radius:14px;
+ margin:20px 0;
+ color:white;
+}
+
+#categoryManager input{
+ border:1px solid #444;
+ background:#222;
+}
+
+.addCat{
+ background:#e91e45;
+ color:white;
+}
+
+.editCat{
+ background:#2679e8;
+ color:white;
+ width:auto;
+}
+
+.deleteCat{
+ background:#e53935;
+ color:white;
+ width:auto;
+}
+
+.category-row{
+ display:flex;
+ justify-content:space-between;
+ align-items:center;
+ gap:8px;
+ border-bottom:1px solid #444;
+ padding:10px 0;
+}
+
+.category-row button{
+ padding:9px 12px;
+ margin:3px;
+}
+
+.category-row span{
+ overflow-wrap:anywhere;
+}
 </style>
 </head>
+
 <body>
 
 <header>
@@ -30,43 +137,106 @@ a{color:#5ee0ae}
 </header>
 
 <main>
+
+<!-- ADMIN LOGIN -->
+
 <div class="card" id="loginBox">
 <h2>Admin Login</h2>
+
 <input id="email" type="email" placeholder="Admin Email">
 <input id="password" type="password" placeholder="Password">
+
 <button onclick="login()">LOGIN</button>
+
 <p id="loginStatus"></p>
 </div>
 
+
+<!-- ADMIN DASHBOARD -->
+
 <div class="card" id="dashboard">
+
 <h2>Admin Dashboard</h2>
-<p>এখান থেকে ভিডিও আপলোড করতে পারবে।</p>
+<p>এখান থেকে ভিডিও আপলোড ও Category পরিচালনা করতে পারবে।</p>
+
+<h3>📹 Upload Video</h3>
 
 <input id="title" placeholder="ভিডিওর নাম">
-<input id="description" placeholder="ভিডিওর বিবরণ"><label>ভিডিওর Category</label>
+
+<input id="description" placeholder="ভিডিওর বিবরণ">
+
+<label>ভিডিওর Category</label>
+
 <select id="videoCategory" required>
-  <option value="">Category নির্বাচন করো</option>
+<option value="">Category নির্বাচন করো</option>
 </select>
+
 <input id="file" type="file" accept="video/*">
 
 <button onclick="uploadVideo()">UPLOAD VIDEO</button>
-<button class="secondary" onclick="logout()">LOGOUT</button>
+
 <p id="status"></p>
+
+
+<!-- CATEGORY MANAGEMENT -->
+
+<div id="categoryManager">
+
+<h2>📁 Category Management</h2>
+
+<input
+ id="categoryName"
+ type="text"
+ placeholder="নতুন Category-এর নাম লিখো"
+>
+
+<button class="addCat" onclick="addCategory()">
++ Add Category
+</button>
+
+<h3>তোমার Categories</h3>
+
+<div id="categoryList">
+লোড হচ্ছে...
 </div>
 
-<p><a href="/">← মূল ওয়েবসাইটে ফিরে যাও</a></p>
+</div>
+
+<!-- LOGOUT -->
+
+<button class="secondary" onclick="logout()">
+LOGOUT
+</button>
+
+</div>
+
+<p>
+<a href="/">← মূল ওয়েবসাইটে ফিরে যাও</a>
+</p>
+
 </main>
 
+
 <script>
+
+// SUPABASE CONNECTION
+
 const SUPABASE_URL="https://ixmfarspcseunxzshkfw.supabase.co";
+
 const SUPABASE_KEY="sb_publishable_rcp68vFGnJnP0uptyA5sKA_LL6j704F";
 
 const db=window.supabase.createClient(
-SUPABASE_URL,SUPABASE_KEY
+ SUPABASE_URL,
+ SUPABASE_KEY
 );
 
+
+// CHECK ADMIN
+
 async function isAdmin(){
+
  const {data:{user}}=await db.auth.getUser();
+
  if(!user)return false;
 
  const {data,error}=await db
@@ -78,7 +248,11 @@ async function isAdmin(){
  return !!data && !error;
 }
 
+
+// SHOW DASHBOARD
+
 async function showDashboard(){
+
  const allowed=await isAdmin();
 
  document.getElementById("loginBox").style.display=
@@ -87,301 +261,413 @@ async function showDashboard(){
  document.getElementById("dashboard").style.display=
  allowed?"block":"none";
 
+ if(allowed){
+   await loadUploadCategories();
+   await loadCategories();
+ }
+
  return allowed;
 }
 
+
+// LOGIN
+
 async function login(){
+
  const email=document.getElementById("email").value.trim();
+
  const password=document.getElementById("password").value;
 
+ const loginStatus=document.getElementById("loginStatus");
+
  const {error}=await db.auth.signInWithPassword({
- email,password
+   email,
+   password
  });
 
  if(error){
- document.getElementById("loginStatus").textContent=
- "Login Error: "+error.message;
- return;
+   loginStatus.textContent="Login Error: "+error.message;
+   return;
  }
 
  if(await showDashboard()){
- document.getElementById("loginStatus").textContent="";
+
+   loginStatus.textContent="";
+
  }else{
- await db.auth.signOut();
- document.getElementById("loginStatus").textContent=
- "এই অ্যাকাউন্ট Admin নয়!";
+
+   await db.auth.signOut();
+
+   loginStatus.textContent="এই অ্যাকাউন্ট Admin নয়!";
+
  }
 }
 
+
+// LOGOUT
+
 async function logout(){
+
  await db.auth.signOut();
+
  await showDashboard();
+
  document.getElementById("status").textContent="Logout হয়েছে।";
 }
+
+
+// LOAD UPLOAD CATEGORIES
+
 async function loadUploadCategories(){
-  const select = document.getElementById("videoCategory");
-  const {data,error} = await db
-    .from("categories")
-    .select("name")
-    .order("name");
 
-  if(error){
-    select.innerHTML = '<option value="">Category লোড হয়নি</option>';
-    return;
-  }
+ const select=document.getElementById("videoCategory");
 
-  select.innerHTML = '<option value="">Category নির্বাচন করো</option>';
+ const {data,error}=await db
+ .from("categories")
+ .select("name")
+ .order("name");
 
-  data.forEach(cat=>{
-    const option = document.createElement("option");
-    option.value = cat.name;
-    option.textContent = cat.name;
-    select.appendChild(option);
-  });
+ if(error){
+
+   select.innerHTML='<option value="">Category লোড হয়নি</option>';
+
+   return;
+ }
+
+ select.innerHTML='<option value="">Category নির্বাচন করো</option>';
+
+ data.forEach(cat=>{
+
+   const option=document.createElement("option");
+
+   option.value=cat.name;
+
+   option.textContent=cat.name;
+
+   select.appendChild(option);
+
+ });
+
 }
 
-loadUploadCategories();
+
+// UPLOAD VIDEO
+
 async function uploadVideo(){
+
  const status=document.getElementById("status");
 
  if(!(await isAdmin())){
- status.textContent="Admin অনুমতি নেই!";
- return;
+
+   status.textContent="Admin অনুমতি নেই!";
+
+   return;
  }
 
  const title=document.getElementById("title").value.trim();
+
  const description=document.getElementById("description").value.trim();
+
+ const category=document.getElementById("videoCategory").value;
+
  const file=document.getElementById("file").files[0];
 
- if(!title||!file){
- status.textContent="ভিডিওর নাম ও ফাইল নির্বাচন করো।";
- return;
+
+ if(!title || !file){
+
+   status.textContent="ভিডিওর নাম ও ফাইল নির্বাচন করো।";
+
+   return;
+ }
+
+ if(!category){
+
+   status.textContent="ভিডিওর Category নির্বাচন করো।";
+
+   return;
  }
 
  if(!file.type.startsWith("video/")){
- status.textContent="শুধু ভিডিও ফাইল নির্বাচন করো।";
- return;
+
+   status.textContent="শুধু ভিডিও ফাইল নির্বাচন করো।";
+
+   return;
  }
 
  status.textContent="ভিডিও আপলোড হচ্ছে...";
 
  const path=crypto.randomUUID()+"-"+file.name.replace(
- /[^a-zA-Z0-9._-]/g,"_"
+   /[^a-zA-Z0-9._-]/g,"_"
  );
+
 
  const {error:uploadError}=await db.storage
  .from("videos")
  .upload(path,file);
 
+
  if(uploadError){
- status.textContent="Upload Error: "+uploadError.message;
- return;
+
+   status.textContent="Upload Error: "+uploadError.message;
+
+   return;
  }
+
 
  const {error:dbError}=await db
  .from("videos")
  .insert({
+
    title:title,
+
    description:description,
+
    file_path:path,
-   category:document.getElementById("videoCategory").value
+
+   category:category
+
  });
 
+
  if(dbError){
- status.textContent="Database Error: "+dbError.message;
- return;
-}
+
+   status.textContent="Database Error: "+dbError.message;
+
+   return;
+ }
+
 
  status.textContent="ভিডিও সফলভাবে আপলোড হয়েছে!";
 
  document.getElementById("title").value="";
+
  document.getElementById("description").value="";
+
  document.getElementById("file").value="";
+
 }
 
-db.auth.onAuthStateChange(()=>{
- setTimeout(()=>showDashboard(),0);
-});
 
-showDashboard();
-</script>
+// LOAD CATEGORIES
 
-<style>
-#categoryManager{
-  display:none;
-  background:#171923;
-  padding:18px;
-  border-radius:14px;
-  margin:20px 0;
-  color:white;
-}
-#categoryManager input{
-  width:100%;
-  padding:13px;
-  margin:10px 0;
-  border-radius:8px;
-  border:1px solid #444;
-  background:#222;
-  color:white;
-  font-size:16px;
-}
-#categoryManager button{
-  padding:10px 14px;
-  border:0;
-  border-radius:8px;
-  margin:4px;
-  cursor:pointer;
-  font-weight:bold;
-}
-.addCat{background:#e91e45;color:white}
-.editCat{background:#2679e8;color:white}
-.deleteCat{background:#e53935;color:white}
-.category-row{
-  display:flex;
-  justify-content:space-between;
-  align-items:center;
-  gap:8px;
-  border-bottom:1px solid #444;
-  padding:10px 0;
-}
-</style>
-
-<div id="categoryManager">
-  <h2>📁 Category Management</h2>
-  <input id="categoryName" type="text" placeholder="নতুন Category-এর নাম লিখো">
-  <button class="addCat" onclick="addCategory()">+ Add Category</button>
-  <h3>তোমার Categories</h3>
-  <div id="categoryList">লোড হচ্ছে...</div>
-</div>
-
-<script>
 async function loadCategories(){
-  const manager = document.getElementById("categoryManager");
-  const {data:userData} = await db.auth.getUser();
 
-  if(!userData.user) return;
+ const list=document.getElementById("categoryList");
 
-  const {data:admin} = await db
-    .from("admin_users")
-    .select("user_id")
-    .eq("user_id",userData.user.id)
-    .maybeSingle();
+ list.textContent="লোড হচ্ছে...";
 
-  if(!admin) return;
+ const {data,error}=await db
+ .from("categories")
+ .select("*")
+ .order("created_at",{ascending:true});
 
-  manager.style.display = "block";
 
-  const {data,error} = await db
-    .from("categories")
-    .select("*")
-    .order("created_at",{ascending:true});
+ if(error){
 
-  const list = document.getElementById("categoryList");
-  list.innerHTML = "";
+   list.textContent="Category লোড হয়নি: "+error.message;
 
-  if(error){
-    list.textContent = "Category লোড হয়নি: " + error.message;
-    return;
-  }
+   return;
+ }
 
-  if(!data || data.length === 0){
-    list.textContent = "কোনো Category নেই।";
-    return;
-  }
+ list.innerHTML="";
 
-  data.forEach(cat=>{
-    const row = document.createElement("div");
-    row.className = "category-row";
+ if(!data || data.length===0){
 
-    const name = document.createElement("span");
-    name.textContent = cat.name;
+   list.textContent="কোনো Category নেই।";
 
-    const actions = document.createElement("div");
+   return;
+ }
 
-    const edit = document.createElement("button");
-    edit.className = "editCat";
-    edit.textContent = "Edit";
-    edit.onclick = ()=>editCategory(cat.id,cat.name);
 
-    const del = document.createElement("button");
-    del.className = "deleteCat";
-    del.textContent = "Delete";
-    del.onclick = ()=>deleteCategory(cat.id,cat.name);
+ data.forEach(cat=>{
 
-    actions.append(edit,del);
-    row.append(name,actions);
-    list.appendChild(row);
-  });
+   const row=document.createElement("div");
+
+   row.className="category-row";
+
+
+   const name=document.createElement("span");
+
+   name.textContent=cat.name;
+
+
+   const actions=document.createElement("div");
+
+
+   const edit=document.createElement("button");
+
+   edit.className="editCat";
+
+   edit.textContent="Edit";
+
+   edit.onclick=()=>editCategory(cat.id,cat.name);
+
+
+   const del=document.createElement("button");
+
+   del.className="deleteCat";
+
+   del.textContent="Delete";
+
+   del.onclick=()=>deleteCategory(cat.id,cat.name);
+
+
+   actions.append(edit,del);
+
+   row.append(name,actions);
+
+   list.appendChild(row);
+
+ });
+
 }
+
+
+// ADD CATEGORY
 
 async function addCategory(){
-  const input = document.getElementById("categoryName");
-  const name = input.value.trim();
 
-  if(!name){
-    alert("Category-এর নাম লিখো।");
-    return;
-  }
+ if(!(await isAdmin())){
 
-  const {error} = await db
-    .from("categories")
-    .insert({name});
+   alert("Admin অনুমতি নেই!");
 
-  if(error){
-    alert("যোগ করা যায়নি: " + error.message);
-    return;
-  }
+   return;
+ }
 
-  input.value = "";
-  alert("Category সফলভাবে যোগ হয়েছে!");
-  loadCategories();
+ const input=document.getElementById("categoryName");
+
+ const name=input.value.trim();
+
+
+ if(!name){
+
+   alert("Category-এর নাম লিখো।");
+
+   return;
+ }
+
+
+ const {error}=await db
+ .from("categories")
+ .insert({name});
+
+
+ if(error){
+
+   alert("যোগ করা যায়নি: "+error.message);
+
+   return;
+ }
+
+
+ input.value="";
+
+ alert("Category সফলভাবে যোগ হয়েছে!");
+
+ await loadCategories();
+
+ await loadUploadCategories();
+
 }
+
+
+// EDIT CATEGORY
 
 async function editCategory(id,oldName){
-  const newName = prompt("নতুন Category-এর নাম লিখো:",oldName);
 
-  if(newName === null) return;
-  if(!newName.trim()){
-    alert("নাম খালি রাখা যাবে না।");
-    return;
-  }
+ if(!(await isAdmin())){
 
-  const {error} = await db
-    .from("categories")
-    .update({name:newName.trim()})
-    .eq("id",id);
+   alert("Admin অনুমতি নেই!");
 
-  if(error){
-    alert("পরিবর্তন করা যায়নি: " + error.message);
-    return;
-  }
+   return;
+ }
 
-  alert("Category-এর নাম পরিবর্তন হয়েছে!");
-  loadCategories();
+ const newName=prompt("নতুন Category-এর নাম লিখো:",oldName);
+
+
+ if(newName===null)return;
+
+ if(!newName.trim()){
+
+   alert("নাম খালি রাখা যাবে না।");
+
+   return;
+ }
+
+
+ const {error}=await db
+ .from("categories")
+ .update({name:newName.trim()})
+ .eq("id",id);
+
+
+ if(error){
+
+   alert("পরিবর্তন করা যায়নি: "+error.message);
+
+   return;
+ }
+
+
+ alert("Category-এর নাম পরিবর্তন হয়েছে!");
+
+ await loadCategories();
+
+ await loadUploadCategories();
+
 }
+
+
+// DELETE CATEGORY
 
 async function deleteCategory(id,name){
-  if(!confirm('"' + name + '" Category মুছে ফেলবে?')) return;
 
-  const {error} = await db
-    .from("categories")
-    .delete()
-    .eq("id",id);
+ if(!(await isAdmin())){
 
-  if(error){
-    alert("মুছে ফেলা যায়নি: " + error.message);
-    return;
-  }
+   alert("Admin অনুমতি নেই!");
 
-  alert("Category মুছে ফেলা হয়েছে!");
-  loadCategories();
+   return;
+ }
+
+ if(!confirm('"'+name+'" Category মুছে ফেলবে?'))return;
+
+
+ const {error}=await db
+ .from("categories")
+ .delete()
+ .eq("id",id);
+
+
+ if(error){
+
+   alert("মুছে ফেলা যায়নি: "+error.message);
+
+   return;
+ }
+
+
+ alert("Category মুছে ফেলা হয়েছে!");
+
+ await loadCategories();
+
+ await loadUploadCategories();
+
 }
 
-db.auth.onAuthStateChange(() => {
-  setTimeout(() => {
-    loadCategories();
-  }, 500);
+
+// AUTH STATE CHANGE
+
+db.auth.onAuthStateChange(()=>{
+
+ setTimeout(()=>showDashboard(),0);
+
 });
+
+
+// INITIAL CHECK
+
+showDashboard();
+
 </script>
 
 </body>
