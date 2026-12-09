@@ -1,4 +1,5 @@
 
+  
 <!DOCTYPE html>
 <html lang="bn">
 <head>
@@ -20,6 +21,9 @@ header{height:72px;background:#101115;display:flex;align-items:center;justify-co
 .login{background:#ff1744;color:white;padding:12px 17px;border-radius:14px;font-size:15px;font-weight:bold}
 .search-wrap{padding:12px 16px 0;display:none}
 .search-wrap input{width:100%;padding:13px;border-radius:12px;border:1px solid #333;background:#1b1d24;color:white;font-size:16px;outline:none}
+.visitor-counter{margin:12px 14px;padding:14px;background:#171920;border:1px solid #30313a;border-radius:12px;display:flex;justify-content:space-between;align-items:center}
+.visitor-counter span{font-size:15px}
+.visitor-counter strong{color:#ff1744;font-size:22px}
 .categories{display:flex;gap:10px;overflow-x:auto;padding:18px 14px;scrollbar-width:none}
 .categories::-webkit-scrollbar{display:none}
 .cat{border:0;border-radius:30px;background:#1b1d25;color:white;padding:12px 18px;font-size:15px;white-space:nowrap;cursor:pointer}
@@ -51,6 +55,7 @@ nav button.active{color:#ff1744}
 .video-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:24px 16px}
 .section{padding-left:25px;padding-right:25px}
 .categories{padding-left:25px}
+.visitor-counter{margin-left:25px;margin-right:25px}
 }
 </style>
 </head>
@@ -64,6 +69,12 @@ nav button.active{color:#ff1744}
     <button class="login" onclick="location.href='admin.html'">♟ Login</button>
   </div>
 </header>
+
+<!-- Visitor Counter -->
+<div class="visitor-counter">
+  <span>👥 Total Visitors</span>
+  <strong id="visitorCount">Loading...</strong>
+</div>
 
 <div class="search-wrap" id="searchWrap">
   <input id="searchInput" type="search" placeholder="Search videos..." oninput="renderVideos()">
@@ -128,6 +139,47 @@ const categoryIcons = {
   Gaming:"🎮"
 };
 
+// Visitor গণনা
+async function loadVisitorCount(){
+
+  const countElement = document.getElementById("visitorCount");
+
+  countElement.textContent = "...";
+
+  try{
+
+    // প্রতিবার ওয়েবসাইটে প্রবেশে একটি Visit যোগ হবে
+    const {error:insertError} = await db
+      .from("site_visits")
+      .insert({});
+
+    if(insertError){
+      console.error("Visit insert error:",insertError);
+      countElement.textContent = "Unavailable";
+      return;
+    }
+
+    // মোট Visit সংখ্যা
+    const {count,error:countError} = await db
+      .from("site_visits")
+      .select("*",{count:"exact",head:true});
+
+    if(countError){
+      console.error("Visit count error:",countError);
+      countElement.textContent = "Unavailable";
+      return;
+    }
+
+    countElement.textContent = Number(count || 0).toLocaleString();
+
+  }catch(error){
+
+    console.error("Visitor error:",error);
+    countElement.textContent = "Unavailable";
+
+  }
+}
+
 // Category ডাটাবেজ থেকে লোড
 async function loadCategories(){
 
@@ -140,7 +192,6 @@ async function loadCategories(){
 
   container.innerHTML = "";
 
-  // All বাটন
   const allButton = document.createElement("button");
   allButton.className = "cat";
   allButton.dataset.category = "All";
@@ -149,13 +200,14 @@ async function loadCategories(){
   container.appendChild(allButton);
 
   if(error){
+
     console.error("Category error:",error);
     activeCategory = "All";
+
   }else{
 
     const categories = data || [];
 
-    // নির্বাচিত Category ডিলিট হয়ে গেলে All দেখাবে
     if(
       activeCategory !== "All" &&
       !categories.some(cat => cat.name === activeCategory)
@@ -182,7 +234,6 @@ async function loadCategories(){
   updateCategoryButtons();
 }
 
-// Category নির্বাচন
 function chooseCategory(category){
 
   activeCategory = category;
@@ -192,7 +243,6 @@ function chooseCategory(category){
   renderVideos();
 }
 
-// Active Category ডিজাইন
 function updateCategoryButtons(){
 
   document.querySelectorAll(".categories .cat").forEach(button => {
@@ -407,6 +457,8 @@ function goCategories(button){
 
 // ওয়েবসাইট চালু
 async function initialize(){
+
+  loadVisitorCount();
 
   await loadCategories();
 
