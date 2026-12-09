@@ -4,100 +4,241 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>VIDEO HUB</title>
+<title>Video Hub</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 *{box-sizing:border-box}
-body{
- margin:0;
- background:#090d18;
- color:white;
- font-family:Arial,sans-serif;
-}
-header{
- background:#111a2c;
- padding:20px;
- text-align:center;
- border-bottom:1px solid #26334b;
-}
-header h1{margin:0;color:#00e5ff}
-header p{color:#aab5c8;margin-bottom:0}
-.container{padding:18px}
-.search{
- width:100%;padding:14px;
- border:1px solid #34435e;
- border-radius:10px;
- background:#172238;color:white;
- font-size:16px;
-}
-.section-title{margin-top:25px}
-.video-card{
- background:#151f32;
- border:1px solid #293650;
- border-radius:12px;
- padding:18px;
- margin-top:15px;
-}
-.video-card h3{margin:0 0 8px}
-.video-card p{color:#aab5c8}
-button{
- background:#00cfe8;
- color:#07111b;
- border:0;
- padding:12px 20px;
- border-radius:8px;
- font-weight:bold;
- cursor:pointer;
-}
-footer{
- text-align:center;
- color:#78869e;
- padding:25px;
-}
+body{margin:0;background:#10131b;color:white;font-family:Arial,sans-serif}
+header{background:#191f2b;padding:20px;text-align:center}
+header h1{margin:0;color:#5ee0ae}
+main{max-width:900px;margin:auto;padding:18px}
+input,button{padding:13px;border:0;border-radius:8px;margin:6px 0;font-size:15px}
+input{width:100%;background:#252d3b;color:white}
+button{background:#19bd87;color:#071b14;font-weight:bold;cursor:pointer}
+.card{background:#1b2330;padding:15px;border-radius:12px;margin:15px 0}
+video{width:100%;border-radius:10px;background:black}
+.small{color:#aab5c5;font-size:13px}
+#adminPanel{display:none}
+#status{color:#5ee0ae}
 </style>
 </head>
 <body>
 
 <header>
 <h1>▶ VIDEO HUB</h1>
-<p>Watch Your Favorite Videos</p>
+<p>Watch your favourite videos</p>
 </header>
 
-<div class="container">
-<input class="search" id="search"
-placeholder="Search videos..."
-oninput="searchVideos()">
+<main>
+<input id="search" placeholder="ভিডিও খুঁজুন...">
 
-<h2 class="section-title">Latest Videos</h2>
+<h2>ভিডিও লাইব্রেরি</h2>
+<div id="videos">ভিডিও লোড হচ্ছে...</div>
 
-<div id="videos">
-<div class="video-card">
-<h3>Welcome to Video Hub</h3>
-<p>Your video platform is ready!</p>
-<button onclick="alert('ভিডিও শীঘ্রই যোগ করা হবে!')">
-Watch Video
-</button>
+<div class="card">
+<h2>Admin Login</h2>
+<input id="email" type="email" placeholder="Admin Email">
+<input id="password" type="password" placeholder="Password">
+<button onclick="login()">Login</button>
+<button onclick="logout()">Logout</button>
+<p id="status"></p>
 </div>
 
-<div class="video-card">
-<h3>Video Coming Soon</h3>
-<p>New videos will appear here.</p>
-<button onclick="alert('ভিডিও শীঘ্রই যোগ করা হবে!')">
-Watch Video
-</button>
+<div class="card" id="adminPanel">
+<h2>Admin Dashboard</h2>
+<p>নতুন ভিডিও আপলোড করো</p>
+<input id="title" placeholder="ভিডিওর নাম">
+<input id="description" placeholder="ভিডিওর বিবরণ">
+<input id="file" type="file" accept="video/*">
+<button onclick="uploadVideo()">ভিডিও আপলোড</button>
 </div>
-</div>
-</div>
-
-<footer>© 2026 VIDEO HUB</footer>
+</main>
 
 <script>
-function searchVideos(){
- const q=document.getElementById("search").value.toLowerCase();
- document.querySelectorAll(".video-card").forEach(card=>{
-  card.style.display=card.innerText.toLowerCase().includes(q)?"block":"none";
- });
-}
-</script>
+const SUPABASE_URL = "https://ixmfarspcseunxzshkfw.supabase.co";
+const SUPABASE_KEY = "sb_publishable_rcp68vFGnJnP0uptyA5sKA_LL6j704F";
 
+const db = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
+
+const statusBox = document.getElementById("status");
+
+async function checkAdmin(){
+  const {data:{user}} = await db.auth.getUser();
+
+  if(!user){
+    document.getElementById("adminPanel").style.display="none";
+    return false;
+  }
+
+  const {data,error} = await db
+    .from("admin_users")
+    .select("user_id")
+    .eq("user_id",user.id)
+    .maybeSingle();
+
+  const isAdmin = !!data && !error;
+  document.getElementById("adminPanel").style.display =
+    isAdmin ? "block" : "none";
+
+  return isAdmin;
+}
+
+async function login(){
+  const email=document.getElementById("email").value.trim();
+  const password=document.getElementById("password").value;
+
+  const {error}=await db.auth.signInWithPassword({
+    email,password
+  });
+
+  if(error){
+    statusBox.textContent="Login হয়নি: "+error.message;
+    return;
+  }
+
+  const admin=await checkAdmin();
+
+  statusBox.textContent=admin
+    ? "Admin Login সফল হয়েছে!"
+    : "এই অ্যাকাউন্ট Admin নয়।";
+
+  if(admin) loadVideos();
+}
+
+async function logout(){
+  await db.auth.signOut();
+  document.getElementById("adminPanel").style.display="none";
+  statusBox.textContent="Logout হয়েছে।";
+}
+
+async function loadVideos(){
+  const box=document.getElementById("videos");
+  box.innerHTML="ভিডিও লোড হচ্ছে...";
+
+  const {data,error}=await db
+    .from("videos")
+    .select("*")
+    .order("created_at",{ascending:false});
+
+  if(error){
+    box.textContent="ভিডিও লোড হয়নি: "+error.message;
+    return;
+  }
+
+  if(!data || data.length===0){
+    box.textContent="এখনো কোনো ভিডিও আপলোড করা হয়নি।";
+    return;
+  }
+
+  box.innerHTML="";
+
+  for(const item of data){
+    const {data:urlData,error:urlError}=await db.storage
+      .from("videos")
+      .createSignedUrl(item.file_path,3600);
+
+    const card=document.createElement("div");
+    card.className="card";
+
+    const heading=document.createElement("h3");
+    heading.textContent=item.title;
+
+    const description=document.createElement("p");
+    description.className="small";
+    description.textContent=item.description || "";
+
+    card.appendChild(heading);
+    card.appendChild(description);
+
+    if(!urlError && urlData){
+      const player=document.createElement("video");
+      player.controls=true;
+      player.preload="metadata";
+      player.src=urlData.signedUrl;
+      card.appendChild(player);
+    }else{
+      const errorText=document.createElement("p");
+      errorText.textContent="ভিডিও লোড করা যায়নি।";
+      card.appendChild(errorText);
+    }
+
+    box.appendChild(card);
+  }
+}
+
+async function uploadVideo(){
+  if(!(await checkAdmin())){
+    statusBox.textContent="Admin অনুমতি নেই!";
+    return;
+  }
+
+  const title=document.getElementById("title").value.trim();
+  const description=document.getElementById("description").value.trim();
+  const file=document.getElementById("file").files[0];
+
+  if(!title || !file){
+    statusBox.textContent="ভিডিওর নাম ও ফাইল দিতে হবে।";
+    return;
+  }
+
+  statusBox.textContent="ভিডিও আপলোড হচ্ছে...";
+
+  const safeName=file.name.replace(/[^a-zA-Z0-9._-]/g,"_");
+  const path=crypto.randomUUID()+"-"+safeName;
+
+  const {error:uploadError}=await db.storage
+    .from("videos")
+    .upload(path,file);
+
+  if(uploadError){
+    statusBox.textContent="Upload Error: "+uploadError.message;
+    return;
+  }
+
+  const {error:insertError}=await db
+    .from("videos")
+    .insert({
+      title:title,
+      description:description,
+      file_path:path
+    });
+
+  if(insertError){
+    statusBox.textContent=
+      "ভিডিও ফাইল আপলোড হয়েছে, কিন্তু তালিকায় যোগ হয়নি: "+
+      insertError.message;
+    return;
+  }
+
+  statusBox.textContent="ভিডিও সফলভাবে আপলোড হয়েছে!";
+
+  document.getElementById("title").value="";
+  document.getElementById("description").value="";
+  document.getElementById("file").value="";
+
+  loadVideos();
+}
+
+document.getElementById("search").addEventListener("input",function(){
+  const term=this.value.toLowerCase();
+
+  document.querySelectorAll("#videos .card").forEach(card=>{
+    card.style.display=card.innerText.toLowerCase().includes(term)
+      ? "block" : "none";
+  });
+});
+
+db.auth.onAuthStateChange(()=>{
+  setTimeout(async()=>{
+    await checkAdmin();
+  },0);
+});
+
+loadVideos();
+checkAdmin();
+</script>
 </body>
 </html>
