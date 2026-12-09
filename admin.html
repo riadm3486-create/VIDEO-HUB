@@ -118,7 +118,29 @@ async function logout(){
  await showDashboard();
  document.getElementById("status").textContent="Logout হয়েছে।";
 }
+async function loadUploadCategories(){
+  const select = document.getElementById("videoCategory");
+  const {data,error} = await db
+    .from("categories")
+    .select("name")
+    .order("name");
 
+  if(error){
+    select.innerHTML = '<option value="">Category লোড হয়নি</option>';
+    return;
+  }
+
+  select.innerHTML = '<option value="">Category নির্বাচন করো</option>';
+
+  data.forEach(cat=>{
+    const option = document.createElement("option");
+    option.value = cat.name;
+    option.textContent = cat.name;
+    select.appendChild(option);
+  });
+}
+
+loadUploadCategories();
 async function uploadVideo(){
  const status=document.getElementById("status");
 
