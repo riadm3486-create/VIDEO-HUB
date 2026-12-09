@@ -8,237 +8,252 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#10131b;color:white;font-family:Arial,sans-serif}
-header{background:#191f2b;padding:20px;text-align:center}
-header h1{margin:0;color:#5ee0ae}
-main{max-width:900px;margin:auto;padding:18px}
-input,button{padding:13px;border:0;border-radius:8px;margin:6px 0;font-size:15px}
-input{width:100%;background:#252d3b;color:white}
-button{background:#19bd87;color:#071b14;font-weight:bold;cursor:pointer}
-.card{background:#1b2330;padding:15px;border-radius:12px;margin:15px 0}
-video{width:100%;border-radius:10px;background:black}
-.small{color:#aab5c5;font-size:13px}
-#adminPanel{display:none}
-#status{color:#5ee0ae}
+body{margin:0;background:#090a0d;color:#fff;font-family:Arial,sans-serif;padding-bottom:85px}
+header{height:72px;background:#101115;display:flex;align-items:center;justify-content:space-between;padding:0 16px;position:sticky;top:0;z-index:5;border-bottom:1px solid #222}
+.logo{font-size:25px;font-weight:800;white-space:nowrap}
+.logo span{color:#ff1744}
+.logo b{color:#ff1744;font-size:34px;vertical-align:middle;margin-right:5px}
+.header-actions{display:flex;align-items:center;gap:12px}
+.header-actions button{border:0;cursor:pointer}
+.search-icon{background:none;color:white;font-size:25px}
+.login{background:#ff1744;color:white;padding:12px 17px;border-radius:14px;font-size:15px;font-weight:bold}
+.search-wrap{padding:12px 16px 0;display:none}
+.search-wrap input{width:100%;padding:13px;border-radius:12px;border:1px solid #333;background:#1b1d24;color:white;font-size:16px;outline:none}
+.categories{display:flex;gap:10px;overflow-x:auto;padding:18px 14px;scrollbar-width:none}
+.categories::-webkit-scrollbar{display:none}
+.cat{border:0;border-radius:30px;background:#1b1d25;color:white;padding:12px 18px;font-size:15px;white-space:nowrap}
+.cat.active{background:#ff1744}
+.section{padding:8px 14px 15px}
+.section-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:15px}
+.section-head h2{font-size:22px;margin:0;border-left:5px solid #ff1744;padding-left:11px}
+.see-all{color:#ff1744;border:1px solid #ff1744;background:transparent;border-radius:25px;padding:8px 12px;font-weight:bold}
+.video-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 12px}
+.video-card{min-width:0;cursor:pointer}
+.thumb{width:100%;aspect-ratio:16/9;background:#20232a;border-radius:11px;overflow:hidden;position:relative}
+.thumb video{width:100%;height:100%;object-fit:cover;background:#20232a}
+.play-mark{position:absolute;left:10px;bottom:10px;background:#ff1744;border-radius:7px;width:30px;height:25px;display:grid;place-items:center;font-size:15px}
+.duration{position:absolute;right:7px;bottom:7px;background:#000c;padding:4px 6px;border-radius:5px;font-size:12px}
+.video-title{font-size:15px;font-weight:bold;line-height:1.35;margin:9px 2px 5px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.video-date{font-size:12px;color:#a8a8b0;margin:0 2px}
+.empty{color:#aaa;text-align:center;padding:35px 10px;grid-column:1/-1}
+nav{position:fixed;bottom:0;left:0;right:0;background:#111217;border-top:1px solid #30313a;display:flex;justify-content:space-around;padding:10px 3px 13px;z-index:8}
+nav button{background:none;border:0;color:#bbb;font-size:12px;display:flex;flex-direction:column;align-items:center;gap:4px}
+nav button strong{font-size:23px;line-height:24px}
+nav button.active{color:#ff1744}
+#playerModal{display:none;position:fixed;inset:0;background:#000e;z-index:20;align-items:center;justify-content:center;padding:15px}
+.player-box{width:100%;max-width:750px;background:#15161b;padding:12px;border-radius:14px}
+.player-box video{width:100%;max-height:70vh;background:#000}
+.close-player{float:right;background:#ff1744;color:white;border:0;border-radius:8px;padding:8px 13px;margin-bottom:10px}
+#playerTitle{clear:both;padding-top:8px;font-weight:bold}
+@media(min-width:700px){
+ .video-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:24px 16px}
+ .section{padding-left:25px;padding-right:25px}
+ .categories{padding-left:25px}
+}
 </style>
 </head>
 <body>
 
 <header>
-<h1>▶ VIDEO HUB</h1>
-<p>Watch your favourite videos</p>
+  <div class="logo"><b>▶</b>Video <span>Hub</span></div>
+  <div class="header-actions">
+    <button class="search-icon" onclick="toggleSearch()">⌕</button>
+    <button class="login" onclick="location.href='admin.html'">♟ Login</button>
+  </div>
 </header>
 
-<main>
-<input id="search" placeholder="ভিডিও খুঁজুন...">
-
-<h2>ভিডিও লাইব্রেরি</h2>
-<div id="videos">ভিডিও লোড হচ্ছে...</div>
-
-<div class="card">
-<h2>Admin Login</h2>
-<input id="email" type="email" placeholder="Admin Email">
-<input id="password" type="password" placeholder="Password">
-<button onclick="login()">Login</button>
-<button onclick="logout()">Logout</button>
-<p id="status"></p>
+<div class="search-wrap" id="searchWrap">
+  <input id="searchInput" type="search" placeholder="Search videos..." oninput="renderVideos()">
 </div>
 
-<div class="card" id="adminPanel">
-<h2>Admin Dashboard</h2>
-<p>নতুন ভিডিও আপলোড করো</p>
-<input id="title" placeholder="ভিডিওর নাম">
-<input id="description" placeholder="ভিডিওর বিবরণ">
-<input id="file" type="file" accept="video/*">
-<button onclick="uploadVideo()">ভিডিও আপলোড</button>
+<div class="categories">
+  <button class="cat active" onclick="chooseCategory('All',this)">▦ All</button>
+  <button class="cat" onclick="chooseCategory('Nature',this)">🌿 Nature</button>
+  <button class="cat" onclick="chooseCategory('Flowers',this)">🌸 Flowers</button>
+  <button class="cat" onclick="chooseCategory('Travel',this)">✈️ Travel</button>
+  <button class="cat" onclick="chooseCategory('Anime',this)">🎬 Anime</button>
+  <button class="cat" onclick="chooseCategory('Movies',this)">🎞 Movies</button>
+  <button class="cat" onclick="chooseCategory('Music',this)">🎵 Music</button>
+  <button class="cat" onclick="chooseCategory('Gaming',this)">🎮 Gaming</button>
 </div>
-</main>
+
+<section class="section" id="latestSection">
+  <div class="section-head">
+    <h2>Latest Videos</h2>
+    <button class="see-all" onclick="window.scrollTo({top:0,behavior:'smooth'})">See All →</button>
+  </div>
+  <div class="video-grid" id="latestGrid">
+    <div class="empty">ভিডিও লোড হচ্ছে...</div>
+  </div>
+</section>
+
+<section class="section" id="popularSection">
+  <div class="section-head">
+    <h2>Popular Videos</h2>
+    <button class="see-all" onclick="window.scrollTo({top:0,behavior:'smooth'})">See All →</button>
+  </div>
+  <div class="video-grid" id="popularGrid">
+    <div class="empty">ভিডিও লোড হচ্ছে...</div>
+  </div>
+</section>
+
+<nav>
+  <button class="active" onclick="goSection('latestSection',this)"><strong>⌂</strong>Home</button>
+  <button onclick="goSection('latestSection',this)"><strong>♨</strong>Trending</button>
+  <button onclick="goSection('popularSection',this)"><strong>☆</strong>Popular</button>
+  <button onclick="goCategories(this)"><strong>▦</strong>Categories</button>
+  <button onclick="location.href='admin.html'"><strong>☰</strong>More</button>
+</nav>
+
+<div id="playerModal" onclick="closePlayer(event)">
+  <div class="player-box">
+    <button class="close-player" onclick="closePlayer()">✕ Close</button>
+    <video id="mainPlayer" controls playsinline></video>
+    <div id="playerTitle"></div>
+  </div>
+</div>
 
 <script>
 const SUPABASE_URL = "https://ixmfarspcseunxzshkfw.supabase.co";
 const SUPABASE_KEY = "sb_publishable_rcp68vFGnJnP0uptyA5sKA_LL6j704F";
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-const db = window.supabase.createClient(
-  SUPABASE_URL,
-  SUPABASE_KEY
-);
-
-const statusBox = document.getElementById("status");
-
-async function checkAdmin(){
-  const {data:{user}} = await db.auth.getUser();
-
-  if(!user){
-    document.getElementById("adminPanel").style.display="none";
-    return false;
-  }
-
-  const {data,error} = await db
-    .from("admin_users")
-    .select("user_id")
-    .eq("user_id",user.id)
-    .maybeSingle();
-
-  const isAdmin = !!data && !error;
-  document.getElementById("adminPanel").style.display =
-    isAdmin ? "block" : "none";
-
-  return isAdmin;
-}
-
-async function login(){
-  const email=document.getElementById("email").value.trim();
-  const password=document.getElementById("password").value;
-
-  const {error}=await db.auth.signInWithPassword({
-    email,password
-  });
-
-  if(error){
-    statusBox.textContent="Login হয়নি: "+error.message;
-    return;
-  }
-
-  const admin=await checkAdmin();
-
-  statusBox.textContent=admin
-    ? "Admin Login সফল হয়েছে!"
-    : "এই অ্যাকাউন্ট Admin নয়।";
-
-  if(admin) loadVideos();
-}
-
-async function logout(){
-  await db.auth.signOut();
-  document.getElementById("adminPanel").style.display="none";
-  statusBox.textContent="Logout হয়েছে।";
-}
+let allVideos = [];
+let activeCategory = "All";
 
 async function loadVideos(){
-  const box=document.getElementById("videos");
-  box.innerHTML="ভিডিও লোড হচ্ছে...";
+  const grid1 = document.getElementById("latestGrid");
+  const grid2 = document.getElementById("popularGrid");
 
-  const {data,error}=await db
-    .from("videos")
-    .select("*")
+  const {data,error} = await db.from("videos")
+    .select("id,title,description,file_path,created_at")
     .order("created_at",{ascending:false});
 
   if(error){
-    box.textContent="ভিডিও লোড হয়নি: "+error.message;
+    grid1.innerHTML = '<div class="empty">ভিডিও লোড করা যায়নি। পরে আবার চেষ্টা করো।</div>';
+    grid2.innerHTML = "";
+    console.error(error);
     return;
   }
 
-  if(!data || data.length===0){
-    box.textContent="এখনো কোনো ভিডিও আপলোড করা হয়নি।";
-    return;
-  }
+  allVideos = [];
+  for(const item of (data || [])){
+    const {data:urlData,error:urlError} = await db.storage
+      .from("videos").createSignedUrl(item.file_path,3600);
 
-  box.innerHTML="";
-
-  for(const item of data){
-    const {data:urlData,error:urlError}=await db.storage
-      .from("videos")
-      .createSignedUrl(item.file_path,3600);
-
-    const card=document.createElement("div");
-    card.className="card";
-
-    const heading=document.createElement("h3");
-    heading.textContent=item.title;
-
-    const description=document.createElement("p");
-    description.className="small";
-    description.textContent=item.description || "";
-
-    card.appendChild(heading);
-    card.appendChild(description);
-
-    if(!urlError && urlData){
-      const player=document.createElement("video");
-      player.controls=true;
-      player.preload="metadata";
-      player.src=urlData.signedUrl;
-      card.appendChild(player);
-    }else{
-      const errorText=document.createElement("p");
-      errorText.textContent="ভিডিও লোড করা যায়নি।";
-      card.appendChild(errorText);
+    if(!urlError && urlData?.signedUrl){
+      allVideos.push({...item,videoUrl:urlData.signedUrl});
     }
-
-    box.appendChild(card);
   }
+  renderVideos();
 }
 
-async function uploadVideo(){
-  if(!(await checkAdmin())){
-    statusBox.textContent="Admin অনুমতি নেই!";
-    return;
-  }
+function makeCard(v){
+  const card = document.createElement("div");
+  card.className = "video-card";
 
-  const title=document.getElementById("title").value.trim();
-  const description=document.getElementById("description").value.trim();
-  const file=document.getElementById("file").files[0];
+  const thumb = document.createElement("div");
+  thumb.className = "thumb";
 
-  if(!title || !file){
-    statusBox.textContent="ভিডিওর নাম ও ফাইল দিতে হবে।";
-    return;
-  }
+  const video = document.createElement("video");
+  video.src = v.videoUrl;
+  video.muted = true;
+  video.playsInline = true;
+  video.preload = "metadata";
 
-  statusBox.textContent="ভিডিও আপলোড হচ্ছে...";
+  const play = document.createElement("div");
+  play.className = "play-mark";
+  play.textContent = "▶";
 
-  const safeName=file.name.replace(/[^a-zA-Z0-9._-]/g,"_");
-  const path=crypto.randomUUID()+"-"+safeName;
+  const duration = document.createElement("span");
+  duration.className = "duration";
+  duration.textContent = "▶ Play";
 
-  const {error:uploadError}=await db.storage
-    .from("videos")
-    .upload(path,file);
+  thumb.append(video,play,duration);
 
-  if(uploadError){
-    statusBox.textContent="Upload Error: "+uploadError.message;
-    return;
-  }
+  const title = document.createElement("div");
+  title.className = "video-title";
+  title.textContent = v.title;
 
-  const {error:insertError}=await db
-    .from("videos")
-    .insert({
-      title:title,
-      description:description,
-      file_path:path
-    });
+  const date = document.createElement("div");
+  date.className = "video-date";
+  date.textContent = new Date(v.created_at).toLocaleDateString();
 
-  if(insertError){
-    statusBox.textContent=
-      "ভিডিও ফাইল আপলোড হয়েছে, কিন্তু তালিকায় যোগ হয়নি: "+
-      insertError.message;
-    return;
-  }
-
-  statusBox.textContent="ভিডিও সফলভাবে আপলোড হয়েছে!";
-
-  document.getElementById("title").value="";
-  document.getElementById("description").value="";
-  document.getElementById("file").value="";
-
-  loadVideos();
+  card.append(thumb,title,date);
+  card.onclick = () => openPlayer(v);
+  return card;
 }
 
-document.getElementById("search").addEventListener("input",function(){
-  const term=this.value.toLowerCase();
+function renderVideos(){
+  const query = (document.getElementById("searchInput").value || "").toLowerCase();
 
-  document.querySelectorAll("#videos .card").forEach(card=>{
-    card.style.display=card.innerText.toLowerCase().includes(term)
-      ? "block" : "none";
+  let filtered = allVideos.filter(v => {
+    const text = ((v.title || "") + " " + (v.description || "")).toLowerCase();
+    const matchesSearch = text.includes(query);
+    const matchesCategory = activeCategory === "All" ||
+      text.includes(activeCategory.toLowerCase());
+    return matchesSearch && matchesCategory;
   });
-});
 
-db.auth.onAuthStateChange(()=>{
-  setTimeout(async()=>{
-    await checkAdmin();
-  },0);
-});
+  const latest = document.getElementById("latestGrid");
+  const popular = document.getElementById("popularGrid");
+
+  latest.innerHTML = "";
+  popular.innerHTML = "";
+
+  if(filtered.length === 0){
+    latest.innerHTML = '<div class="empty">কোনো ভিডিও পাওয়া যায়নি।</div>';
+    return;
+  }
+
+  filtered.forEach(v => latest.appendChild(makeCard(v)));
+  filtered.slice(0,8).forEach(v => popular.appendChild(makeCard(v)));
+}
+
+function chooseCategory(category,button){
+  activeCategory = category;
+  document.querySelectorAll(".cat").forEach(b=>b.classList.remove("active"));
+  button.classList.add("active");
+  renderVideos();
+}
+
+function toggleSearch(){
+  const box = document.getElementById("searchWrap");
+  box.style.display = box.style.display === "block" ? "none" : "block";
+  if(box.style.display === "block") document.getElementById("searchInput").focus();
+}
+
+function openPlayer(v){
+  const modal = document.getElementById("playerModal");
+  const player = document.getElementById("mainPlayer");
+  player.src = v.videoUrl;
+  document.getElementById("playerTitle").textContent = v.title;
+  modal.style.display = "flex";
+  player.play().catch(()=>{});
+}
+
+function closePlayer(event){
+  if(event && event.target !== document.getElementById("playerModal")) return;
+  const player = document.getElementById("mainPlayer");
+  player.pause();
+  player.removeAttribute("src");
+  player.load();
+  document.getElementById("playerModal").style.display = "none";
+}
+
+function goSection(id,button){
+  document.querySelectorAll("nav button").forEach(b=>b.classList.remove("active"));
+  button.classList.add("active");
+  document.getElementById(id).scrollIntoView({behavior:"smooth"});
+}
+
+function goCategories(button){
+  document.querySelectorAll("nav button").forEach(b=>b.classList.remove("active"));
+  button.classList.add("active");
+  document.querySelector(".categories").scrollIntoView({behavior:"smooth"});
+}
 
 loadVideos();
-checkAdmin();
 </script>
 </body>
 </html>
