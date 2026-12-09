@@ -1,30 +1,103 @@
 
 <!DOCTYPE html>
-<html>
+<html lang="bn">
 <head>
-  <title>Video Hub</title>
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <style>
-    body {
-      background: #101827;
-      color: white;
-      font-family: Arial;
-      text-align: center;
-      padding: 30px;
-    }
-    h1 { color: #38bdf8; }
-    button {
-      background: #0284c7;
-      color: white;
-      padding: 14px 25px;
-      border: 0;
-      border-radius: 10px;
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VIDEO HUB</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;
+ background:#090d18;
+ color:white;
+ font-family:Arial,sans-serif;
+}
+header{
+ background:#111a2c;
+ padding:20px;
+ text-align:center;
+ border-bottom:1px solid #26334b;
+}
+header h1{margin:0;color:#00e5ff}
+header p{color:#aab5c8;margin-bottom:0}
+.container{padding:18px}
+.search{
+ width:100%;padding:14px;
+ border:1px solid #34435e;
+ border-radius:10px;
+ background:#172238;color:white;
+ font-size:16px;
+}
+.section-title{margin-top:25px}
+.video-card{
+ background:#151f32;
+ border:1px solid #293650;
+ border-radius:12px;
+ padding:18px;
+ margin-top:15px;
+}
+.video-card h3{margin:0 0 8px}
+.video-card p{color:#aab5c8}
+button{
+ background:#00cfe8;
+ color:#07111b;
+ border:0;
+ padding:12px 20px;
+ border-radius:8px;
+ font-weight:bold;
+ cursor:pointer;
+}
+footer{
+ text-align:center;
+ color:#78869e;
+ padding:25px;
+}
+</style>
 </head>
 <body>
-  <h1>VIDEO HUB</h1>
-  <p>Welcome to Video Hub!</p>
-  <button>Watch Videos</button>
+
+<header>
+<h1>▶ VIDEO HUB</h1>
+<p>Watch Your Favorite Videos</p>
+</header>
+
+<div class="container">
+<input class="search" id="search"
+placeholder="Search videos..."
+oninput="searchVideos()">
+
+<h2 class="section-title">Latest Videos</h2>
+
+<div id="videos">
+<div class="video-card">
+<h3>Welcome to Video Hub</h3>
+<p>Your video platform is ready!</p>
+<button onclick="alert('ভিডিও শীঘ্রই যোগ করা হবে!')">
+Watch Video
+</button>
+</div>
+
+<div class="video-card">
+<h3>Video Coming Soon</h3>
+<p>New videos will appear here.</p>
+<button onclick="alert('ভিডিও শীঘ্রই যোগ করা হবে!')">
+Watch Video
+</button>
+</div>
+</div>
+</div>
+
+<footer>© 2026 VIDEO HUB</footer>
+
+<script>
+function searchVideos(){
+ const q=document.getElementById("search").value.toLowerCase();
+ document.querySelectorAll(".video-card").forEach(card=>{
+  card.style.display=card.innerText.toLowerCase().includes(q)?"block":"none";
+ });
+}
+</script>
+
 </body>
 </html>
