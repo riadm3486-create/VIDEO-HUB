@@ -180,5 +180,179 @@ db.auth.onAuthStateChange(()=>{
 showDashboard();
 </script>
 
+<style>
+#categoryManager{
+  display:none;
+  background:#171923;
+  padding:18px;
+  border-radius:14px;
+  margin:20px 0;
+  color:white;
+}
+#categoryManager input{
+  width:100%;
+  padding:13px;
+  margin:10px 0;
+  border-radius:8px;
+  border:1px solid #444;
+  background:#222;
+  color:white;
+  font-size:16px;
+}
+#categoryManager button{
+  padding:10px 14px;
+  border:0;
+  border-radius:8px;
+  margin:4px;
+  cursor:pointer;
+  font-weight:bold;
+}
+.addCat{background:#e91e45;color:white}
+.editCat{background:#2679e8;color:white}
+.deleteCat{background:#e53935;color:white}
+.category-row{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:8px;
+  border-bottom:1px solid #444;
+  padding:10px 0;
+}
+</style>
+
+<div id="categoryManager">
+  <h2>📁 Category Management</h2>
+  <input id="categoryName" type="text" placeholder="নতুন Category-এর নাম লিখো">
+  <button class="addCat" onclick="addCategory()">+ Add Category</button>
+  <h3>তোমার Categories</h3>
+  <div id="categoryList">লোড হচ্ছে...</div>
+</div>
+
+<script>
+async function loadCategories(){
+  const manager = document.getElementById("categoryManager");
+  const {data:userData} = await db.auth.getUser();
+
+  if(!userData.user) return;
+
+  const {data:admin} = await db
+    .from("admin_users")
+    .select("user_id")
+    .eq("user_id",userData.user.id)
+    .maybeSingle();
+
+  if(!admin) return;
+
+  manager.style.display = "block";
+
+  const {data,error} = await db
+    .from("categories")
+    .select("*")
+    .order("created_at",{ascending:true});
+
+  const list = document.getElementById("categoryList");
+  list.innerHTML = "";
+
+  if(error){
+    list.textContent = "Category লোড হয়নি: " + error.message;
+    return;
+  }
+
+  if(!data || data.length === 0){
+    list.textContent = "কোনো Category নেই।";
+    return;
+  }
+
+  data.forEach(cat=>{
+    const row = document.createElement("div");
+    row.className = "category-row";
+
+    const name = document.createElement("span");
+    name.textContent = cat.name;
+
+    const actions = document.createElement("div");
+
+    const edit = document.createElement("button");
+    edit.className = "editCat";
+    edit.textContent = "Edit";
+    edit.onclick = ()=>editCategory(cat.id,cat.name);
+
+    const del = document.createElement("button");
+    del.className = "deleteCat";
+    del.textContent = "Delete";
+    del.onclick = ()=>deleteCategory(cat.id,cat.name);
+
+    actions.append(edit,del);
+    row.append(name,actions);
+    list.appendChild(row);
+  });
+}
+
+async function addCategory(){
+  const input = document.getElementById("categoryName");
+  const name = input.value.trim();
+
+  if(!name){
+    alert("Category-এর নাম লিখো।");
+    return;
+  }
+
+  const {error} = await db
+    .from("categories")
+    .insert({name});
+
+  if(error){
+    alert("যোগ করা যায়নি: " + error.message);
+    return;
+  }
+
+  input.value = "";
+  alert("Category সফলভাবে যোগ হয়েছে!");
+  loadCategories();
+}
+
+async function editCategory(id,oldName){
+  const newName = prompt("নতুন Category-এর নাম লিখো:",oldName);
+
+  if(newName === null) return;
+  if(!newName.trim()){
+    alert("নাম খালি রাখা যাবে না।");
+    return;
+  }
+
+  const {error} = await db
+    .from("categories")
+    .update({name:newName.trim()})
+    .eq("id",id);
+
+  if(error){
+    alert("পরিবর্তন করা যায়নি: " + error.message);
+    return;
+  }
+
+  alert("Category-এর নাম পরিবর্তন হয়েছে!");
+  loadCategories();
+}
+
+async function deleteCategory(id,name){
+  if(!confirm('"' + name + '" Category মুছে ফেলবে?')) return;
+
+  const {error} = await db
+    .from("categories")
+    .delete()
+    .eq("id",id);
+
+  if(error){
+    alert("মুছে ফেলা যায়নি: " + error.message);
+    return;
+  }
+
+  alert("Category মুছে ফেলা হয়েছে!");
+  loadCategories();
+}
+
+loadCategories();
+</script>
+
 </body>
 </html>
